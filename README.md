@@ -47,4 +47,4 @@
 
 ## Lisans
 
-Bu proje kişisel kullanım ve paylaşım için hazırlanmıştır.
+Bu proje [MIT Lisansı](LICENSE) ile lisanslanmıştır.

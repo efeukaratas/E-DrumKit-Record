@@ -5,8 +5,10 @@ set "PATH=%SystemRoot%\System32;%SystemRoot%;%SystemRoot%\System32\Wbem;%SystemR
 if exist "%SystemRoot%\System32\chcp.com" "%SystemRoot%\System32\chcp.com" 65001 >nul 2>nul
 title Nitro Max Kayit Studyosu - GitHub Push
 
+set "DEFAULT_URL=https://github.com/efeukaratas/E-DrumKit-Record.git"
+
 echo ========================================================
-echo   Nitro Max Kayit Studyosu - GitHub Repo ve Push Araci
+echo   GitHub Push: %DEFAULT_URL%
 echo ========================================================
 echo.
 
@@ -19,89 +21,59 @@ if not defined GIT_EXE (
 )
 if not defined GIT_EXE goto :no_git
 
-set "GH_EXE="
-if exist "C:\Program Files\GitHub CLI\gh.exe" set "GH_EXE=C:\Program Files\GitHub CLI\gh.exe"
-if not defined GH_EXE (
-    where gh >nul 2>nul && set "GH_EXE=gh"
-)
-
 if not exist ".git" (
-    echo [1/3] Git deposu baslatiliyor...
+    echo [1/5] Git deposu baslatiliyor...
     "%GIT_EXE%" init -b main
     if errorlevel 1 (
         "%GIT_EXE%" init
         "%GIT_EXE%" branch -M main
     )
 ) else (
-    echo [1/3] Mevcut Git deposu bulundu.
+    echo [1/5] Mevcut Git deposu bulundu.
+    "%GIT_EXE%" branch -M main
 )
 
-echo [2/3] Dosyalar hazirlaniyor (.venv, Kayitlar ve .exe haric)...
+"%GIT_EXE%" config user.name >nul 2>nul
+if errorlevel 1 call :ask_name
+"%GIT_EXE%" config user.email >nul 2>nul
+if errorlevel 1 call :ask_email
+
+echo [2/5] Dosyalar hazirlaniyor (.venv, Kayitlar ve .exe haric)...
 "%GIT_EXE%" add .
 "%GIT_EXE%" diff --cached --quiet
 if errorlevel 1 (
     "%GIT_EXE%" commit -m "Initial commit: Nitro Max Kayit Studyosu"
     if errorlevel 1 goto :commit_error
 ) else (
-    echo Eklenecek yeni degisiklik yok, mevcut commit kullanilacak.
+    echo Yeni degisiklik yok, mevcut commit kullanilacak.
 )
 
-echo.
-if defined GH_EXE goto :use_gh
-goto :use_manual_url
-
-:use_gh
-echo [3/3] GitHub CLI bulundu.
-"%GH_EXE%" auth status >nul 2>nul
-if errorlevel 1 (
-    echo GitHub girisi yapiliyor...
-    "%GH_EXE%" auth login
-    if errorlevel 1 goto :gh_error
-)
-
-set "REPO_NAME=nitro-max-recorder"
-set /p "INPUT_NAME=Repo adi (varsayilan: nitro-max-recorder): "
-if not "%INPUT_NAME%"=="" set "REPO_NAME=%INPUT_NAME%"
-
-set "VIS=public"
-set /p "INPUT_VIS=Gorunurluk - public / private (varsayilan: public): "
-if /i "%INPUT_VIS%"=="private" set "VIS=private"
-
-"%GH_EXE%" repo create "%REPO_NAME%" --%VIS% --source=. --remote=origin --push
-if errorlevel 1 goto :gh_error
-
-echo.
-echo ========================================================
-echo   BASARILI! Proje GitHub'a yuklendi.
-echo ========================================================
-pause
-exit /b 0
-
-:use_manual_url
-echo [3/3] GitHub CLI bulunamadi, manuel URL ile devam ediliyor.
-echo.
-echo 1. Tarayicida https://github.com/new adresine gidin.
-echo 2. Repo adini yazin (ornek: nitro-max-recorder).
-echo 3. README / .gitignore eklemeden "Create repository" tusuna basin.
-echo 4. Olusan HTTPS URL'yi asagiya yapistirin.
-echo.
-set "REPO_URL="
-set /p "REPO_URL=GitHub Repo URL: "
-if "%REPO_URL%"=="" goto :cancel
-
+echo [3/5] Uzak repo ayarlaniyor...
 "%GIT_EXE%" remote get-url origin >nul 2>nul
 if errorlevel 1 (
-    "%GIT_EXE%" remote add origin "%REPO_URL%"
+    "%GIT_EXE%" remote add origin "%DEFAULT_URL%"
 ) else (
-    "%GIT_EXE%" remote set-url origin "%REPO_URL%"
+    "%GIT_EXE%" remote set-url origin "%DEFAULT_URL%"
 )
+
+echo [4/5] GitHub'daki LICENSE dosyasi ile esitleniyor...
+"%GIT_EXE%" fetch origin
+if errorlevel 1 goto :fetch_error
+
+"%GIT_EXE%" show-ref --verify --quiet refs/remotes/origin/main
+if not errorlevel 1 (
+    "%GIT_EXE%" merge origin/main --allow-unrelated-histories --no-edit
+    if errorlevel 1 goto :merge_error
+)
+
+echo [5/5] GitHub'a gonderiliyor (push)...
 "%GIT_EXE%" push -u origin main
 if errorlevel 1 goto :push_error
 
 echo.
 echo ========================================================
-echo   BASARILI! Proje GitHub'a yuklendi:
-echo   %REPO_URL%
+echo   BASARILI! Tum dosyalar GitHub'a yuklendi:
+echo   https://github.com/efeukaratas/E-DrumKit-Record
 echo ========================================================
 pause
 exit /b 0
@@ -112,27 +84,39 @@ echo Lutfen https://git-scm.com/download/win adresinden Git yukleyin.
 pause
 exit /b 1
 
+:ask_name
+set "GIT_NAME="
+set /p "GIT_NAME=Git kullanici adiniz (ornek: efeukaratas): "
+if not "%GIT_NAME%"=="" "%GIT_EXE%" config user.name "%GIT_NAME%"
+exit /b 0
+
+:ask_email
+set "GIT_EMAIL="
+set /p "GIT_EMAIL=GitHub e-posta adresiniz: "
+if not "%GIT_EMAIL%"=="" "%GIT_EXE%" config user.email "%GIT_EMAIL%"
+exit /b 0
+
 :commit_error
 echo.
-echo [HATA] Git commit yapilamadi. Ilk kez kullaniyorsaniz once su komutlari calistirin:
-echo   git config --global user.name "Adiniz"
-echo   git config --global user.email "email@adresiniz.com"
+echo [HATA] Commit yapilamadi. Yukaridaki hata mesajini paylasin.
 pause
 exit /b 1
 
-:gh_error
+:fetch_error
 echo.
-echo [HATA] GitHub CLI ile repo olusturma/push basarisiz oldu.
+echo [HATA] GitHub'a baglanilamadi. Internet baglantinizi veya repo adresini kontrol edin.
+pause
+exit /b 1
+
+:merge_error
+echo.
+echo [HATA] GitHub'daki mevcut dosyalarla birlestirme yapilamadi. Yukaridaki mesaji paylasin.
 pause
 exit /b 1
 
 :push_error
 echo.
-echo [HATA] Push basarisiz oldu. Repo URL'sini ve GitHub giris izninizi kontrol edin.
+echo [HATA] Push basarisiz oldu. Acilan pencerede GitHub giris yaptiginizdan emin olun.
+echo Yukaridaki hata mesajini paylasirsaniz hemen cozeyim.
 pause
 exit /b 1
-
-:cancel
-echo Islem iptal edildi.
-pause
-exit /b 0
