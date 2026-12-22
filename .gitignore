@@ -1,0 +1,27 @@
+# Python virtual environment & cache
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# PyInstaller build outputs
+build/
+dist/
+*.spec
+*.exe
+
+# User recordings & exported audio/MIDI files
+Kayitlar/
+*.wav
+*.mp3
+*.flac
+*.ogg
+*.mid
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
